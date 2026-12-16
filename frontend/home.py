@@ -4,6 +4,7 @@ Interfaz de tienda web de productos tecnológicos en tema oscuro.
 """
 
 import flet as ft
+from frontend.catalogo import obtener_productos_destacados
 
 # =============================================================================
 # CONSTANTES DE CONFIGURACIÓN - Personalización manual fácil
@@ -75,7 +76,10 @@ ALTO_BARRA_BUSQUEDA = 44
 ANCHO_BARRA_BUSQUEDA = 520
 
 # --- Textos ---
+# Para modificar el logotipo de la tienda: cambia TEXTO_LOGO o reemplaza el icono en crear_logo()
 TEXTO_LOGO = "Tech Store"
+# Para modificar la imagen del banner principal: reemplaza el área visual en crear_banner_hero()
+# Para modificar las imágenes de los banners secundarios: edita crear_banner_promocional()
 TEXTO_BUSCADOR_PLACEHOLDER = "Buscar productos, marcas o categorías..."
 TEXTO_CATEGORIAS_BOTON = "Categorías"
 NAVEGACION_ITEMS = ["Inicio", "Productos", "Ofertas", "Gaming", "Marcas", "Ayuda"]
@@ -98,6 +102,11 @@ BENEFICIOS = [
 ]
 
 # --- Datos de catálogo ficticio ---
+# Los productos ahora se definen en frontend/catalogo.py (CATALOGO_PRODUCTOS)
+# Para modificar nombre, categoría, descripción, precio o imagen de un producto:
+# edita frontend/catalogo.py y cambia los valores en los diccionarios correspondientes.
+# Las imágenes están en assets/images/ y se referencian por ruta relativa (ej: "images/laptop_asus.svg")
+# Para reemplazar una imagen: sustituye el archivo SVG en assets/images/ y actualiza la ruta en el catálogo.
 CATEGORIAS = [
     ("Laptops", ft.Icons.LAPTOP_OUTLINED),
     ("PCs", ft.Icons.DESKTOP_WINDOWS_OUTLINED),
@@ -105,54 +114,6 @@ CATEGORIAS = [
     ("Monitores", ft.Icons.MONITOR_OUTLINED),
     ("Audio", ft.Icons.HEADPHONES_OUTLINED),
     ("Gaming", ft.Icons.SPORTS_ESPORTS_OUTLINED),
-]
-
-PRODUCTOS = [
-    {
-        "badge": "Más vendido",
-        "titulo": "Laptop ASUS Vivobook 15",
-        "especificaciones": "Intel Core i5 · 16 GB RAM · 512 GB SSD · 15.6\" FHD",
-        "precio_actual": 799.00,
-        "precio_anterior": None,
-        "descuento_pct": None,
-        "icono": ft.Icons.LAPTOP_OUTLINED,
-    },
-    {
-        "badge": "Oferta",
-        "titulo": "PC Gaming Tech Store T1",
-        "especificaciones": "AMD Ryzen 5 7600 · RTX 4060 · 16 GB RAM · 1 TB SSD",
-        "precio_actual": 1249.00,
-        "precio_anterior": 1399.00,
-        "descuento_pct": 11,
-        "icono": ft.Icons.DESKTOP_WINDOWS_OUTLINED,
-    },
-    {
-        "badge": None,
-        "titulo": "Tarjeta Gráfica NVIDIA RTX 4060",
-        "especificaciones": "8 GB GDDR6 · Ray Tracing · DLSS 3",
-        "precio_actual": 329.00,
-        "precio_anterior": None,
-        "descuento_pct": None,
-        "icono": ft.Icons.MEMORY_OUTLINED,
-    },
-    {
-        "badge": None,
-        "titulo": "Monitor LG UltraGear 27\"",
-        "especificaciones": "27\" QHD (2560 x 1440) · 165 Hz · 1 ms · IPS",
-        "precio_actual": 369.00,
-        "precio_anterior": None,
-        "descuento_pct": None,
-        "icono": ft.Icons.MONITOR_OUTLINED,
-    },
-    {
-        "badge": None,
-        "titulo": "Audífonos Gaming Logitech G Pro X",
-        "especificaciones": "Sonido 7.1 · Micrófono Blue VO!CE · Conexión USB",
-        "precio_actual": 129.00,
-        "precio_anterior": None,
-        "descuento_pct": None,
-        "icono": ft.Icons.HEADPHONES_OUTLINED,
-    },
 ]
 
 
@@ -598,9 +559,28 @@ def crear_tira_categorias():
     )
 
 
-def crear_area_imagen_producto(icono):
+def crear_area_imagen_producto(ruta_imagen):
+    """Crea el área de imagen del producto usando ft.Image con fallback a icono.
+    
+    Para personalizar: cambia la ruta de la imagen en frontend/catalogo.py
+    o reemplaza el archivo SVG en assets/images/.
+    """
+    # Icono de respaldo compatible con Flet 1.0.5 para cuando la imagen no cargue
+    icono_fallback = ft.Icon(
+        ft.Icons.IMAGE_OUTLINED,
+        size=64,
+        color=ft.Colors.with_opacity(0.2, COLOR_TEXTO_PRINCIPAL),
+    )
+    
     return ft.Container(
-        content=ft.Icon(icono, size=64, color=ft.Colors.with_opacity(0.2, COLOR_TEXTO_PRINCIPAL)),
+        content=ft.Image(
+            src=ruta_imagen,
+            width=160,
+            height=ALTO_AREA_IMAGEN_PRODUCTO,
+            fit=ft.BoxFit.CONTAIN,
+            error_content=icono_fallback,
+            border_radius=8,
+        ),
         width=160,
         height=ALTO_AREA_IMAGEN_PRODUCTO,
         alignment=ft.Alignment.CENTER,
@@ -613,7 +593,7 @@ def crear_tarjeta_producto(producto):
     # Fila superior: badge + corazón
     fila_superior = ft.Row(
         [
-            badge_pill(producto["badge"]) if producto["badge"] else ft.Container(),
+            badge_pill(producto["etiqueta"]) if producto["etiqueta"] else ft.Container(),
             ft.Container(expand=True),
             ft.IconButton(
                 icon=ft.Icons.FAVORITE_BORDER_OUTLINED,
@@ -630,10 +610,10 @@ def crear_tarjeta_producto(producto):
         vertical_alignment=ft.CrossAxisAlignment.START,
     )
 
-    # Especificaciones con altura fija para alinear
-    especificaciones = ft.Container(
+    # Descripción con altura fija para alinear
+    descripcion = ft.Container(
         content=ft.Text(
-            producto["especificaciones"],
+            producto["descripcion"],
             size=TAMANO_ESPECIFICACIONES,
             color=COLOR_TEXTO_SECUNDARIO,
             max_lines=2,
@@ -645,7 +625,7 @@ def crear_tarjeta_producto(producto):
 
     # Fila de precio
     controles_precio = [
-        ft.Text(f"${producto['precio_actual']:,.2f}", size=TAMANO_PRECIO_ACTUAL, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
+        ft.Text(f"${producto['precio']:,.2f}", size=TAMANO_PRECIO_ACTUAL, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
     ]
 
     if producto["precio_anterior"] is not None:
@@ -658,11 +638,11 @@ def crear_tarjeta_producto(producto):
             )
         )
 
-    if producto["descuento_pct"] is not None:
+    if producto["descuento"] is not None:
         controles_precio.append(
             ft.Container(width=8),
         )
-        controles_precio.append(badge_pill(f"-{producto['descuento_pct']}%"))
+        controles_precio.append(badge_pill(f"-{producto['descuento']}%"))
 
     fila_precio = ft.Row(
         controles_precio,
@@ -681,11 +661,11 @@ def crear_tarjeta_producto(producto):
         [
             fila_superior,
             ft.Container(height=8),
-            crear_area_imagen_producto(producto["icono"]),
+            crear_area_imagen_producto(producto["imagen"]),
             ft.Container(height=12),
-            ft.Text(producto["titulo"], size=TAMANO_TITULO_PRODUCTO, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+            ft.Text(producto["nombre"], size=TAMANO_TITULO_PRODUCTO, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
             ft.Container(height=6),
-            especificaciones,
+            descripcion,
             ft.Container(height=12),
             fila_precio,
             ft.Container(height=12),
@@ -708,7 +688,8 @@ def crear_tarjeta_producto(producto):
 
 
 def crear_seccion_productos_destacados():
-    tarjetas_productos = [crear_tarjeta_producto(p) for p in PRODUCTOS]
+    productos_destacados = obtener_productos_destacados()
+    tarjetas_productos = [crear_tarjeta_producto(p) for p in productos_destacados]
 
     header = ft.Row(
         [
