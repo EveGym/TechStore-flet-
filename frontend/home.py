@@ -70,8 +70,11 @@ RADIO_BORDE_BANNER_HERO = 16
 RADIO_BORDE_BANNER_PROMO = 14
 RADIO_BORDE_BUSQUEDA = 8
 RADIO_BORDE_ENCABEZADO_ACCION = 8
+ANCHO_AREA_IMAGEN_PRODUCTO = 160
 ALTO_AREA_IMAGEN_PRODUCTO = 135
+RADIO_BORDE_IMAGEN_PRODUCTO = 8
 ALTO_BOTON_PRODUCTO = 38
+ALTO_BOTON_CARRITO = 34
 ALTO_BARRA_BUSQUEDA = 44
 ANCHO_BARRA_BUSQUEDA = 520
 
@@ -105,8 +108,8 @@ BENEFICIOS = [
 # Los productos ahora se definen en frontend/catalogo.py (CATALOGO_PRODUCTOS)
 # Para modificar nombre, categoría, descripción, precio o imagen de un producto:
 # edita frontend/catalogo.py y cambia los valores en los diccionarios correspondientes.
-# Las imágenes están en assets/images/ y se referencian por ruta relativa (ej: "images/laptop_asus.svg")
-# Para reemplazar una imagen: sustituye el archivo SVG en assets/images/ y actualiza la ruta en el catálogo.
+# Las imágenes están en assets/images/ y se referencian por ruta relativa (ej: "images/laptop_asus_render.webp")
+# Para reemplazar una imagen: sustituye el archivo WebP en assets/images/ y actualiza la ruta en el catálogo.
 CATEGORIAS = [
     ("Laptops", ft.Icons.LAPTOP_OUTLINED),
     ("PCs", ft.Icons.DESKTOP_WINDOWS_OUTLINED),
@@ -561,9 +564,10 @@ def crear_tira_categorias():
 
 def crear_area_imagen_producto(ruta_imagen):
     """Crea el área de imagen del producto usando ft.Image con fallback a icono.
-    
+
     Para personalizar: cambia la ruta de la imagen en frontend/catalogo.py
-    o reemplaza el archivo SVG en assets/images/.
+    o reemplaza el archivo WebP en assets/images/. El fondo del área usa el
+    mismo color que la tarjeta para que la imagen se integre sin recuadro.
     """
     # Icono de respaldo compatible con Flet 1.0.5 para cuando la imagen no cargue
     icono_fallback = ft.Icon(
@@ -571,22 +575,23 @@ def crear_area_imagen_producto(ruta_imagen):
         size=64,
         color=ft.Colors.with_opacity(0.2, COLOR_TEXTO_PRINCIPAL),
     )
-    
-    return ft.Container(
+
+    area_imagen = ft.Container(
         content=ft.Image(
             src=ruta_imagen,
-            width=160,
+            width=ANCHO_AREA_IMAGEN_PRODUCTO,
             height=ALTO_AREA_IMAGEN_PRODUCTO,
             fit=ft.BoxFit.CONTAIN,
             error_content=icono_fallback,
-            border_radius=8,
         ),
-        width=160,
+        width=ANCHO_AREA_IMAGEN_PRODUCTO,
         height=ALTO_AREA_IMAGEN_PRODUCTO,
         alignment=ft.Alignment.CENTER,
-        bgcolor=ft.Colors.with_opacity(0.03, COLOR_TEXTO_PRINCIPAL),
-        border_radius=8,
+        bgcolor=COLOR_FONDO_TARJETAS,
+        border_radius=RADIO_BORDE_IMAGEN_PRODUCTO,
     )
+
+    return ft.Row([area_imagen], alignment=ft.MainAxisAlignment.CENTER)
 
 
 def crear_tarjeta_producto(producto):
@@ -654,7 +659,8 @@ def crear_tarjeta_producto(producto):
     boton_carrito = boton_primario(
         "Agregar al carrito",
         icono=ft.Icons.ADD_SHOPPING_CART_OUTLINED,
-        width=None,  # expandirá
+        width=float("inf"),
+        height=ALTO_BOTON_CARRITO,
     )
 
     contenido_tarjeta = ft.Column(
@@ -669,7 +675,7 @@ def crear_tarjeta_producto(producto):
             ft.Container(height=12),
             fila_precio,
             ft.Container(height=12),
-            ft.Container(content=boton_carrito, expand=True),
+            ft.Container(content=boton_carrito, expand=True, alignment=ft.Alignment.BOTTOM_CENTER),
         ],
         spacing=0,
         tight=True,

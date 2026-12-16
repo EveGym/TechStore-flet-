@@ -15,7 +15,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": "Más vendido",
         "destacado": True,
-        "imagen": "images/laptop_asus.png",
+        "imagen": "images/laptop_asus_render.webp",
     },
     {
         "id": 2,
@@ -27,7 +27,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 11,
         "etiqueta": "Oferta",
         "destacado": True,
-        "imagen": "images/pc_gaming.svg",
+        "imagen": "images/pc_gaming_render.webp",
     },
     {
         "id": 3,
@@ -39,7 +39,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": True,
-        "imagen": "images/rtx_4060.svg",
+        "imagen": "images/rtx_4060_render.webp",
     },
     {
         "id": 4,
@@ -51,7 +51,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": True,
-        "imagen": "images/monitor_lg.svg",
+        "imagen": "images/monitor_lg_render.webp",
     },
     {
         "id": 5,
@@ -63,7 +63,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": True,
-        "imagen": "images/audifonos_logitech.svg",
+        "imagen": "images/audifonos_logitech_render.webp",
     },
     {
         "id": 6,
@@ -75,7 +75,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 10,
         "etiqueta": "Descuento",
         "destacado": False,
-        "imagen": "images/laptop_lenovo.svg",
+        "imagen": "images/laptop_lenovo_render.webp",
     },
     {
         "id": 7,
@@ -87,7 +87,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": False,
-        "imagen": "images/teclado_keychron.svg",
+        "imagen": "images/teclado_keychron_render.webp",
     },
     {
         "id": 8,
@@ -99,7 +99,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 12,
         "etiqueta": "Oferta",
         "destacado": False,
-        "imagen": "images/mouse_razer.svg",
+        "imagen": "images/mouse_razer_render.webp",
     },
     {
         "id": 9,
@@ -111,7 +111,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": "Nuevo",
         "destacado": False,
-        "imagen": "images/monitor_samsung.svg",
+        "imagen": "images/monitor_samsung_render.webp",
     },
     {
         "id": 10,
@@ -123,7 +123,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 14,
         "etiqueta": "Oferta",
         "destacado": False,
-        "imagen": "images/altavoces_logitech.svg",
+        "imagen": "images/altavoces_logitech_render.webp",
     },
 ]
 
