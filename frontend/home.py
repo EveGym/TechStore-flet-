@@ -4,6 +4,18 @@ Interfaz de tienda web de productos tecnológicos en tema oscuro.
 """
 
 import flet as ft
+from backend.carrito import (
+    agregar_al_carrito,
+    aumentar_cantidad,
+    crear_carrito,
+    disminuir_cantidad,
+    eliminar_del_carrito,
+    formatear_precio,
+    obtener_contador_carrito,
+    obtener_items_carrito,
+    obtener_total_carrito,
+)
+from backend.categorias import filtrar_productos, obtener_categorias
 from frontend.catalogo import obtener_productos_destacados, obtener_todos_los_productos
 
 # =============================================================================
@@ -34,6 +46,7 @@ COLOR_INDICADOR_ACTIVO = "#2B95FF"
 COLOR_INDICADOR_INACTIVO = "#475569"
 COLOR_BOTON_SECUNDARIO_BORDE = "#334155"
 COLOR_BOTON_PROMO_BORDE = "#475569"
+COLOR_ACCION_ELIMINAR = "#EF4444"
 
 # --- Tipografías y tamaños ---
 FUENTE_FAMILIA = "system"
@@ -78,6 +91,9 @@ ALTO_BOTON_PRODUCTO = 38
 ALTO_BOTON_CARRITO = 34
 ALTO_BARRA_BUSQUEDA = 44
 ANCHO_BARRA_BUSQUEDA = 520
+ANCHO_DIALOGO_CARRITO = 480
+ALTO_LISTA_CARRITO = 320
+TAMANO_IMAGEN_CARRITO = 56
 
 # --- Textos ---
 # Para modificar el logotipo de la tienda: cambia TEXTO_LOGO o reemplaza el icono en crear_logo()
@@ -85,7 +101,6 @@ TEXTO_LOGO = "Tech Store"
 # Para modificar la imagen del banner principal: reemplaza el área visual en crear_banner_hero()
 # Para modificar las imágenes de los banners secundarios: edita crear_banner_promocional()
 TEXTO_BUSCADOR_PLACEHOLDER = "Buscar productos, marcas o categorías..."
-TEXTO_CATEGORIAS_BOTON = "Categorías"
 NAVEGACION_ITEMS = ["Inicio", "Productos", "Ofertas", "Gaming", "Marcas", "Ayuda"]
 HERO_TITULO_LINEA1 = "Tecnología inteligente"
 HERO_TITULO_LINEA2 = "para cada espacio"
@@ -96,8 +111,23 @@ SECCION_PRODUCTOS_TITULO = "Productos destacados"
 SECCION_PRODUCTOS_VER_TODOS = "Ver todos los productos >"
 SECCION_TODOS_TITULO = "Todos los productos"
 SECCION_TODOS_VACIO = "No hay productos disponibles por el momento."
+SECCION_CATEGORIA_VACIA = "Aún no hay productos disponibles en esta categoría."
+TEXTO_QUITAR_FILTRO = "Quitar filtro"
 # Clave interna para desplazarse a la sección "Todos los productos"
 CLAVE_SECCION_TODOS = "todos-los-productos"
+CLAVE_SECCION_FILTRADA = "resultados-categoria"
+# --- Textos del carrito ---
+TEXTO_CARRITO_TITULO = "Tu carrito"
+TEXTO_CARRITO_VACIO = "Tu carrito está vacío"
+TEXTO_CARRITO_TOTAL = "Total"
+TEXTO_CARRITO_SUBTOTAL = "Subtotal"
+TEXTO_CARRITO_CERRAR = "Cerrar"
+TEXTO_CARRITO_UNIDADES = "Unidades"
+TEXTO_CARRITO_PRECIO_UNIDAD = "c/u"
+TEXTO_CARRITO_DISMINUIR = "Disminuir cantidad"
+TEXTO_CARRITO_AUMENTAR = "Aumentar cantidad"
+TEXTO_CARRITO_ELIMINAR = "Eliminar producto"
+TEXTO_CARRITO_ERROR = "No se pudo completar la operación."
 PROMO_TITULO_PARTE1 = "Ofertas especiales "
 PROMO_TITULO_PARTE2 = "de la semana"
 PROMO_SUBTITULO = "Descuentos en laptops, componentes, periféricos y más."
@@ -115,14 +145,14 @@ BENEFICIOS = [
 # edita frontend/catalogo.py y cambia los valores en los diccionarios correspondientes.
 # Las imágenes están en assets/images/ y se referencian por ruta relativa (ej: "images/laptop_asus_render.webp")
 # Para reemplazar una imagen: sustituye el archivo WebP en assets/images/ y actualiza la ruta en el catálogo.
-CATEGORIAS = [
-    ("Laptops", ft.Icons.LAPTOP_OUTLINED),
-    ("PCs", ft.Icons.DESKTOP_WINDOWS_OUTLINED),
-    ("Componentes", ft.Icons.MEMORY_OUTLINED),
-    ("Monitores", ft.Icons.MONITOR_OUTLINED),
-    ("Audio", ft.Icons.HEADPHONES_OUTLINED),
-    ("Gaming", ft.Icons.SPORTS_ESPORTS_OUTLINED),
-]
+ICONOS_CATEGORIAS = {
+    "Laptops": ft.Icons.LAPTOP_OUTLINED,
+    "PCs": ft.Icons.DESKTOP_WINDOWS_OUTLINED,
+    "Componentes": ft.Icons.MEMORY_OUTLINED,
+    "Monitores": ft.Icons.MONITOR_OUTLINED,
+    "Audio": ft.Icons.HEADPHONES_OUTLINED,
+    "Gaming": ft.Icons.SPORTS_ESPORTS_OUTLINED,
+}
 
 
 # =============================================================================
@@ -248,32 +278,17 @@ def badge_pill(texto, color_fondo=COLOR_BADGE_FONDO, color_texto=COLOR_BADGE_TEX
 # COMPONENTES DE UI
 # =============================================================================
 
-def crear_logo():
-    return ft.Row(
-        [
-            ft.Icon(ft.Icons.SMARTPHONE_OUTLINED, size=28, color=COLOR_AZUL_PRINCIPAL),
-            ft.Text(TEXTO_LOGO, size=22, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
-        ],
-        spacing=8,
-        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-    )
-
-
-def crear_boton_categorias():
+def crear_logo(al_inicio):
     return ft.Container(
         content=ft.Row(
             [
-                ft.Icon(ft.Icons.MENU_OUTLINED, size=18, color=COLOR_TEXTO_PRINCIPAL),
-                ft.Text(TEXTO_CATEGORIAS_BOTON, size=13, weight=ft.FontWeight.W_500, color=COLOR_TEXTO_PRINCIPAL),
-                ft.Icon(ft.Icons.KEYBOARD_ARROW_DOWN_OUTLINED, size=18, color=COLOR_TEXTO_SECUNDARIO),
+                ft.Icon(ft.Icons.SMARTPHONE_OUTLINED, size=28, color=COLOR_AZUL_PRINCIPAL),
+                ft.Text(TEXTO_LOGO, size=22, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
             ],
             spacing=8,
-            tight=True,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
-        padding=ft.Padding.symmetric(horizontal=16, vertical=10),
-        bgcolor=COLOR_FONDO_SECUNDARIO,
-        border=ft.Border.all(1, COLOR_BORDE_SECUNDARIO),
-        border_radius=RADIO_BORDE_ENCABEZADO_ACCION,
+        on_click=al_inicio,
     )
 
 
@@ -314,7 +329,7 @@ def crear_barra_busqueda():
     )
 
 
-def crear_accion_encabezado(icono, etiqueta, badge_texto=None):
+def crear_accion_encabezado(icono, etiqueta, badge_texto=None, badge_control=None, on_click=None):
     contenido_icono = ft.Stack(
         [
             ft.Icon(icono, size=22, color=COLOR_TEXTO_PRINCIPAL),
@@ -323,7 +338,19 @@ def crear_accion_encabezado(icono, etiqueta, badge_texto=None):
         height=28,
     )
 
-    if badge_texto:
+    if badge_control is not None:
+        contenido_icono.controls.append(
+            ft.Container(
+                content=badge_control,
+                width=16,
+                height=16,
+                alignment=ft.Alignment.TOP_RIGHT,
+                bgcolor=COLOR_AZUL_PRINCIPAL,
+                border_radius=8,
+                border=ft.Border.all(2, COLOR_FONDO_ENCABEZADO),
+            )
+        )
+    elif badge_texto:
         contenido_icono.controls.append(
             ft.Container(
                 content=ft.Text(badge_texto, size=9, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
@@ -336,7 +363,7 @@ def crear_accion_encabezado(icono, etiqueta, badge_texto=None):
             )
         )
 
-    return ft.Column(
+    accion = ft.Column(
         [
             contenido_icono,
             ft.Text(etiqueta, size=TAMANO_ENCABEZADO_ACCION, weight=ft.FontWeight.W_500, color=COLOR_TEXTO_PRINCIPAL, text_align=ft.TextAlign.CENTER),
@@ -346,17 +373,21 @@ def crear_accion_encabezado(icono, etiqueta, badge_texto=None):
         tight=True,
     )
 
+    if on_click is not None:
+        return ft.GestureDetector(
+            content=accion,
+            mouse_cursor=ft.MouseCursor.CLICK,
+            on_tap=on_click,
+        )
 
-def crear_fila_encabezado_superior():
+    return accion
+
+
+def crear_fila_encabezado_superior(texto_contador, al_abrir_carrito, al_inicio):
     return ft.Container(
         content=ft.Row(
             [
-                # Izquierda: Logo + Categorías
-                ft.Row(
-                    [crear_logo(), crear_boton_categorias()],
-                    spacing=16,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
+                crear_logo(al_inicio),
                 # Centro: Buscador
                 ft.Container(content=crear_barra_busqueda(), alignment=ft.Alignment.CENTER),
                 # Derecha: Acciones
@@ -364,7 +395,13 @@ def crear_fila_encabezado_superior():
                     [
                         crear_accion_encabezado(ft.Icons.PERSON_OUTLINED, "Mi cuenta"),
                         crear_accion_encabezado(ft.Icons.FAVORITE_BORDER_OUTLINED, "Favoritos"),
-                        crear_accion_encabezado(ft.Icons.SHOPPING_CART_OUTLINED, "Carrito", "0"),
+                        crear_accion_encabezado(
+                            ft.Icons.SHOPPING_CART_OUTLINED,
+                            "Carrito",
+                            "0",
+                            badge_control=texto_contador,
+                            on_click=al_abrir_carrito,
+                        ),
                     ],
                     spacing=24,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -377,7 +414,14 @@ def crear_fila_encabezado_superior():
     )
 
 
-def crear_navegacion_inferior():
+def crear_accion_categoria(categoria, al_filtrar):
+    async def seleccionar_categoria(e):
+        await al_filtrar(categoria)
+
+    return seleccionar_categoria
+
+
+def crear_navegacion_inferior(al_inicio, al_filtrar, al_ver_catalogo):
     items = []
     for i, item in enumerate(NAVEGACION_ITEMS):
         es_activo = (i == 0)
@@ -400,12 +444,27 @@ def crear_navegacion_inferior():
                 )
             )
 
-        items.append(
-            ft.Container(
-                content=ft.Row(contenido, spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+        etiqueta = ft.Row(contenido, spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        padding = ft.Padding.symmetric(horizontal=12, vertical=8)
+        if item == "Productos":
+            opciones = [ft.PopupMenuItem(content=SECCION_TODOS_TITULO, on_click=al_ver_catalogo)]
+            opciones.extend(
+                ft.PopupMenuItem(content=nombre, on_click=crear_accion_categoria(nombre, al_filtrar))
+                for nombre in obtener_categorias()
             )
-        )
+            items.append(ft.PopupMenuButton(
+                content=etiqueta,
+                items=opciones,
+                bgcolor=COLOR_FONDO_TARJETAS,
+                padding=padding,
+                tooltip="Productos",
+            ))
+        else:
+            items.append(ft.Container(
+                content=etiqueta,
+                padding=padding,
+                on_click=al_inicio if item == "Inicio" else None,
+            ))
 
     return ft.Container(
         content=ft.Row(items, alignment=ft.MainAxisAlignment.CENTER, spacing=8),
@@ -414,12 +473,12 @@ def crear_navegacion_inferior():
     )
 
 
-def crear_encabezado_completo():
+def crear_encabezado_completo(texto_contador, al_abrir_carrito, al_inicio, al_filtrar, al_ver_catalogo):
     return ft.Container(
         content=ft.Column(
             [
-                crear_fila_encabezado_superior(),
-                crear_navegacion_inferior(),
+                crear_fila_encabezado_superior(texto_contador, al_abrir_carrito, al_inicio),
+                crear_navegacion_inferior(al_inicio, al_filtrar, al_ver_catalogo),
             ],
             spacing=0,
         ),
@@ -427,7 +486,7 @@ def crear_encabezado_completo():
     )
 
 
-def crear_banner_hero():
+def crear_banner_hero(al_ver_catalogo):
     # Columna izquierda
     columna_izquierda = ft.Column(
         [
@@ -438,9 +497,9 @@ def crear_banner_hero():
             ft.Container(height=24),
             ft.Row(
                 [
-                    boton_primario(HERO_BOTON_PRIMARIO, icono=ft.Icons.ARROW_FORWARD_OUTLINED, width=170),
+                    boton_primario(HERO_BOTON_PRIMARIO, icono=ft.Icons.ARROW_FORWARD_OUTLINED, width=170, on_click=al_ver_catalogo),
                     ft.Container(width=16),
-                    boton_secundario(HERO_BOTON_SECUNDARIO, icono=ft.Icons.LOCAL_OFFER_OUTLINED, width=180),
+                    boton_secundario(HERO_BOTON_SECUNDARIO, icono=ft.Icons.LOCAL_OFFER_OUTLINED, width=180, on_click=al_ver_catalogo),
                 ],
             ),
         ],
@@ -517,7 +576,7 @@ def crear_banner_hero():
     )
 
 
-def crear_tarjeta_categoria(nombre, icono):
+def crear_tarjeta_categoria(nombre, icono, on_click):
     return ft.Container(
         content=ft.Row(
             [
@@ -546,11 +605,19 @@ def crear_tarjeta_categoria(nombre, icono):
         border=estilo_borde_tarjeta(),
         border_radius=RADIO_BORDE_TARJETA,
         shadow=estilo_sombra_tarjeta(),
+        on_click=on_click,
     )
 
 
-def crear_tira_categorias():
-    tarjetas = [crear_tarjeta_categoria(nombre, icono) for nombre, icono in CATEGORIAS]
+def crear_tira_categorias(al_filtrar):
+    tarjetas = [
+        crear_tarjeta_categoria(
+            nombre,
+            ICONOS_CATEGORIAS.get(nombre, ft.Icons.CATEGORY_OUTLINED),
+            crear_accion_categoria(nombre, al_filtrar),
+        )
+        for nombre in obtener_categorias(solo_principales=True)
+    ]
 
     return ft.ResponsiveRow(
         [
@@ -599,7 +666,7 @@ def crear_area_imagen_producto(ruta_imagen):
     return ft.Row([area_imagen], alignment=ft.MainAxisAlignment.CENTER)
 
 
-def crear_tarjeta_producto(producto):
+def crear_tarjeta_producto(producto, al_agregar=None):
     # Fila superior: badge + corazón
     fila_superior = ft.Row(
         [
@@ -661,11 +728,16 @@ def crear_tarjeta_producto(producto):
     )
 
     # Botón agregar al carrito
+    def manejar_agregar(e):
+        if al_agregar is not None:
+            al_agregar(producto["id"])
+
     boton_carrito = boton_primario(
         "Agregar al carrito",
         icono=ft.Icons.ADD_SHOPPING_CART_OUTLINED,
         width=float("inf"),
         height=ALTO_BOTON_CARRITO,
+        on_click=manejar_agregar if al_agregar is not None else None,
     )
 
     contenido_tarjeta = ft.Column(
@@ -698,18 +770,10 @@ def crear_tarjeta_producto(producto):
     )
 
 
-def crear_seccion_productos_destacados(ref_columna_principal=None):
+def crear_seccion_productos_destacados(al_ver_catalogo, al_agregar):
     """Muestra los productos destacados y enlaza con el catálogo completo."""
     productos_destacados = obtener_productos_destacados()
-    tarjetas_productos = [crear_tarjeta_producto(p) for p in productos_destacados]
-
-    def ir_a_todos_los_productos(e):
-        if ref_columna_principal is not None and ref_columna_principal.current is not None:
-            e.page.run_task(
-                ref_columna_principal.current.scroll_to,
-                scroll_key=CLAVE_SECCION_TODOS,
-                duration=DURACION_SCROLL_SECCION,
-            )
+    tarjetas_productos = [crear_tarjeta_producto(p, al_agregar) for p in productos_destacados]
 
     header = ft.Row(
         [
@@ -718,7 +782,7 @@ def crear_seccion_productos_destacados(ref_columna_principal=None):
             ft.GestureDetector(
                 content=ft.Text(SECCION_PRODUCTOS_VER_TODOS, size=TAMANO_ENLACE_VER_TODOS, weight=ft.FontWeight.W_500, color=COLOR_AZUL_BRILLANTE),
                 mouse_cursor=ft.MouseCursor.CLICK,
-                on_tap=ir_a_todos_los_productos,
+                on_tap=al_ver_catalogo,
             ),
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -741,7 +805,29 @@ def crear_seccion_productos_destacados(ref_columna_principal=None):
     )
 
 
-def crear_seccion_todos_los_productos():
+def crear_cuadricula_productos(productos, al_agregar):
+    return ft.Row(
+        [crear_tarjeta_producto(producto, al_agregar) for producto in productos],
+        wrap=True,
+        spacing=ESPACIADO_COMPONENTES,
+        run_spacing=ESPACIADO_COMPONENTES,
+        alignment=ft.MainAxisAlignment.CENTER,
+        run_alignment=ft.MainAxisAlignment.CENTER,
+    )
+
+
+def crear_aviso_catalogo(mensaje):
+    return ft.Container(
+        content=ft.Text(mensaje, size=TAMANO_ESPECIFICACIONES, color=COLOR_TEXTO_SECUNDARIO),
+        padding=ft.Padding.all(PADDING_TARJETA),
+        alignment=ft.Alignment.CENTER,
+        bgcolor=COLOR_FONDO_SECUNDARIO,
+        border=estilo_borde_tarjeta(),
+        border_radius=RADIO_BORDE_TARJETA,
+    )
+
+
+def crear_seccion_todos_los_productos(al_agregar=None):
     """Muestra el catálogo completo en una cuadrícula adaptable.
 
     La cuadrícula forma parte del scroll vertical de la página: no tiene
@@ -758,27 +844,9 @@ def crear_seccion_todos_los_productos():
     )
 
     if not productos:
-        contenido = ft.Container(
-            content=ft.Text(
-                SECCION_TODOS_VACIO,
-                size=TAMANO_ESPECIFICACIONES,
-                color=COLOR_TEXTO_SECUNDARIO,
-            ),
-            padding=ft.Padding.all(PADDING_TARJETA),
-            alignment=ft.Alignment.CENTER,
-            bgcolor=COLOR_FONDO_SECUNDARIO,
-            border=estilo_borde_tarjeta(),
-            border_radius=RADIO_BORDE_TARJETA,
-        )
+        contenido = crear_aviso_catalogo(SECCION_TODOS_VACIO)
     else:
-        contenido = ft.Row(
-            [crear_tarjeta_producto(p) for p in productos],
-            wrap=True,
-            spacing=ESPACIADO_COMPONENTES,
-            run_spacing=ESPACIADO_COMPONENTES,
-            alignment=ft.MainAxisAlignment.CENTER,
-            run_alignment=ft.MainAxisAlignment.CENTER,
-        )
+        contenido = crear_cuadricula_productos(productos, al_agregar)
 
     return ft.Column(
         [
@@ -791,7 +859,41 @@ def crear_seccion_todos_los_productos():
     )
 
 
-def crear_banner_promocional():
+def crear_seccion_filtrada(resultado, al_agregar, al_inicio, al_ver_catalogo):
+    productos = resultado["productos"]
+    cantidad = len(productos)
+    texto_cantidad = "1 producto encontrado" if cantidad == 1 else f"{cantidad} productos encontrados"
+    if resultado["estado"] == "vacio":
+        contenido = crear_aviso_catalogo(SECCION_CATEGORIA_VACIA)
+        boton = boton_outline(SECCION_TODOS_TITULO, on_click=al_ver_catalogo)
+    else:
+        contenido = crear_cuadricula_productos(productos, al_agregar)
+        boton = boton_outline(TEXTO_QUITAR_FILTRO, on_click=al_inicio)
+
+    return ft.Column(
+        [
+            ft.Row(
+                [
+                    ft.Column(
+                        [
+                            ft.Text(resultado["categoria"], size=TAMANO_TITULO_SECCION, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
+                            ft.Text(texto_cantidad, size=TAMANO_ESPECIFICACIONES, color=COLOR_TEXTO_SECUNDARIO),
+                        ],
+                        spacing=4,
+                    ),
+                    boton,
+                ],
+                wrap=True,
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            contenido,
+        ],
+        spacing=ESPACIADO_COMPONENTES,
+    )
+
+
+def crear_banner_promocional(al_ver_catalogo):
     # Iconos de periféricos
     iconos_perifericos = ft.Row(
         [
@@ -834,7 +936,7 @@ def crear_banner_promocional():
                 ft.Container(content=columna_izquierda, expand=True),
                 ft.Container(content=iconos_perifericos, expand=True),
                 ft.Container(
-                    content=boton_outline(PROMO_BOTON, width=150),
+                    content=boton_outline(PROMO_BOTON, width=150, on_click=al_ver_catalogo),
                     alignment=ft.Alignment.CENTER_RIGHT,
                 ),
             ],
@@ -902,33 +1004,25 @@ def crear_barra_beneficios():
     )
 
 
-def crear_contenido_principal():
-    # Referencia al scroll principal para el enlace "Ver todos los productos".
-    ref_columna_principal = ft.Ref[ft.Column]()
-
+def crear_contenido_principal(secciones_catalogo, al_filtrar, al_ver_catalogo):
     return ft.Container(
         content=ft.Column(
             [
                 ft.Container(height=ESPACIADO_SECCIONES),
-                crear_banner_hero(),
+                crear_banner_hero(al_ver_catalogo),
                 ft.Container(height=ESPACIADO_SECCIONES),
                 ft.Container(
-                    content=crear_tira_categorias(),
+                    content=crear_tira_categorias(al_filtrar),
                     padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES),
                 ft.Container(
-                    content=crear_seccion_productos_destacados(ref_columna_principal),
+                    content=secciones_catalogo,
                     padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES),
                 ft.Container(
-                    content=crear_seccion_todos_los_productos(),
-                    padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
-                ),
-                ft.Container(height=ESPACIADO_SECCIONES),
-                ft.Container(
-                    content=crear_banner_promocional(),
+                    content=crear_banner_promocional(al_ver_catalogo),
                     padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES),
@@ -938,7 +1032,6 @@ def crear_contenido_principal():
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES * 2),
             ],
-            ref=ref_columna_principal,
             spacing=0,
             scroll=ft.ScrollMode.AUTO,
         ),
@@ -947,15 +1040,391 @@ def crear_contenido_principal():
     )
 
 
-def crear_vista_principal(page: ft.Page):
+def crear_area_imagen_carrito(ruta_imagen):
+    """Área reducida para reutilizar la imagen existente del producto."""
+    return ft.Container(
+        content=ft.Image(
+            src=ruta_imagen,
+            width=TAMANO_IMAGEN_CARRITO,
+            height=TAMANO_IMAGEN_CARRITO,
+            fit=ft.BoxFit.CONTAIN,
+            error_content=ft.Icon(
+                ft.Icons.IMAGE_OUTLINED,
+                size=24,
+                color=ft.Colors.with_opacity(0.2, COLOR_TEXTO_PRINCIPAL),
+            ),
+        ),
+        width=TAMANO_IMAGEN_CARRITO,
+        height=TAMANO_IMAGEN_CARRITO,
+        alignment=ft.Alignment.CENTER,
+        bgcolor=COLOR_FONDO_SECUNDARIO,
+        border_radius=RADIO_BORDE_BOTON,
+    )
+
+
+def crear_fila_item_carrito(item, al_aumentar, al_disminuir, al_eliminar):
+    """Fila de un artículo del carrito: imagen, datos y acciones."""
+    boton_disminuir = ft.IconButton(
+        icon=ft.Icons.REMOVE,
+        icon_size=16,
+        icon_color=COLOR_TEXTO_PRINCIPAL,
+        disabled_color=COLOR_TEXTO_SECUNDARIO,
+        tooltip=TEXTO_CARRITO_DISMINUIR,
+        width=30,
+        height=30,
+        padding=ft.Padding.all(4),
+        disabled=item["cantidad"] <= 1,
+        on_click=lambda e: al_disminuir(),
+        style=ft.ButtonStyle(
+            bgcolor=COLOR_FONDO_SECUNDARIO,
+            shape=ft.RoundedRectangleBorder(radius=RADIO_BORDE_BOTON),
+        ),
+    )
+
+    boton_aumentar = ft.IconButton(
+        icon=ft.Icons.ADD,
+        icon_size=16,
+        icon_color=COLOR_TEXTO_PRINCIPAL,
+        tooltip=TEXTO_CARRITO_AUMENTAR,
+        width=30,
+        height=30,
+        padding=ft.Padding.all(4),
+        on_click=lambda e: al_aumentar(),
+        style=ft.ButtonStyle(
+            bgcolor=COLOR_FONDO_SECUNDARIO,
+            shape=ft.RoundedRectangleBorder(radius=RADIO_BORDE_BOTON),
+        ),
+    )
+
+    boton_eliminar = ft.IconButton(
+        icon=ft.Icons.DELETE_OUTLINE,
+        icon_size=18,
+        icon_color=COLOR_ACCION_ELIMINAR,
+        tooltip=TEXTO_CARRITO_ELIMINAR,
+        width=30,
+        height=30,
+        padding=ft.Padding.all(4),
+        on_click=lambda e: al_eliminar(),
+        style=ft.ButtonStyle(
+            bgcolor=ft.Colors.TRANSPARENT,
+            shape=ft.RoundedRectangleBorder(radius=RADIO_BORDE_BOTON),
+        ),
+    )
+
+    return ft.Row(
+        [
+            crear_area_imagen_carrito(item["imagen"]),
+            ft.Column(
+                [
+                    ft.Text(
+                        item["nombre"],
+                        size=TAMANO_TITULO_PRODUCTO,
+                        weight=ft.FontWeight.BOLD,
+                        color=COLOR_TEXTO_PRINCIPAL,
+                        max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
+                    ft.Text(
+                        f"{formatear_precio(item['precio'])} {TEXTO_CARRITO_PRECIO_UNIDAD}",
+                        size=TAMANO_ESPECIFICACIONES,
+                        color=COLOR_TEXTO_SECUNDARIO,
+                    ),
+                ],
+                spacing=2,
+                expand=True,
+            ),
+            ft.Column(
+                [
+                    ft.Text(
+                        f"{TEXTO_CARRITO_SUBTOTAL}: {formatear_precio(item['subtotal'])}",
+                        size=TAMANO_ESPECIFICACIONES,
+                        weight=ft.FontWeight.BOLD,
+                        color=COLOR_AZUL_BRILLANTE,
+                    ),
+                    ft.Row(
+                        [
+                            boton_disminuir,
+                            ft.Text(
+                                str(item["cantidad"]),
+                                width=22,
+                                text_align=ft.TextAlign.CENTER,
+                                size=TAMANO_BOTON_TEXTO,
+                                weight=ft.FontWeight.W_600,
+                                color=COLOR_TEXTO_PRINCIPAL,
+                            ),
+                            boton_aumentar,
+                            boton_eliminar,
+                        ],
+                        spacing=0,
+                        tight=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.END,
+                spacing=2,
+                tight=True,
+            ),
+        ],
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        spacing=10,
+    )
+
+
+def crear_contenido_carrito(carrito, al_actualizar, al_error):
+    """Construye el contenido del diálogo a partir del estado actual."""
+    items = obtener_items_carrito(carrito)
+
+    def aumentar(producto_id):
+        exito, mensaje, _ = aumentar_cantidad(carrito, producto_id)
+        if exito:
+            al_actualizar()
+        else:
+            al_error(mensaje or TEXTO_CARRITO_ERROR)
+
+    def disminuir(producto_id):
+        exito, mensaje, _ = disminuir_cantidad(carrito, producto_id)
+        if exito:
+            al_actualizar()
+        else:
+            al_error(mensaje or TEXTO_CARRITO_ERROR)
+
+    def eliminar(producto_id):
+        exito, mensaje, _ = eliminar_del_carrito(carrito, producto_id)
+        if exito:
+            al_actualizar()
+        else:
+            al_error(mensaje or TEXTO_CARRITO_ERROR)
+
+    if items:
+        filas = []
+        for indice, item in enumerate(items):
+            if indice > 0:
+                filas.append(ft.Divider(height=1, color=COLOR_BORDE_TARJETAS))
+            filas.append(
+                crear_fila_item_carrito(
+                    item,
+                    al_aumentar=lambda p=item["id"]: aumentar(p),
+                    al_disminuir=lambda p=item["id"]: disminuir(p),
+                    al_eliminar=lambda p=item["id"]: eliminar(p),
+                )
+            )
+
+        cuerpo = ft.Column(
+            filas,
+            spacing=12,
+            scroll=ft.ScrollMode.AUTO,
+            height=ALTO_LISTA_CARRITO,
+        )
+    else:
+        cuerpo = ft.Container(
+            content=ft.Column(
+                [
+                    ft.Icon(ft.Icons.SHOPPING_CART_OUTLINED, size=40, color=COLOR_TEXTO_SECUNDARIO),
+                    ft.Text(
+                        TEXTO_CARRITO_VACIO,
+                        size=TAMANO_TITULO_PRODUCTO,
+                        color=COLOR_TEXTO_SECUNDARIO,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=8,
+            ),
+            height=160,
+            alignment=ft.Alignment.CENTER,
+        )
+
+    contador = obtener_contador_carrito(carrito)
+    total = obtener_total_carrito(carrito)
+
+    return ft.Container(
+        content=ft.Column(
+            [
+                cuerpo,
+                ft.Column(
+                    [
+                        ft.Divider(height=1, color=COLOR_BORDE_SECUNDARIO),
+                        ft.Row(
+                            [
+                                ft.Text(
+                                    TEXTO_CARRITO_TOTAL,
+                                    size=TAMANO_PRECIO_ACTUAL,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=COLOR_TEXTO_PRINCIPAL,
+                                ),
+                                ft.Container(expand=True),
+                                ft.Text(
+                                    formatear_precio(total),
+                                    size=TAMANO_PRECIO_ACTUAL,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=COLOR_AZUL_BRILLANTE,
+                                ),
+                            ],
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        ft.Text(
+                            f"{TEXTO_CARRITO_UNIDADES}: {contador}",
+                            size=TAMANO_ESPECIFICACIONES,
+                            color=COLOR_TEXTO_SECUNDARIO,
+                        ),
+                    ],
+                    spacing=8,
+                ),
+            ],
+            spacing=12,
+        ),
+        width=ANCHO_DIALOGO_CARRITO,
+    )
+
+
+def crear_dialogo_carrito(carrito, al_actualizar, al_error, al_cerrar):
+    """Crea el diálogo del carrito conservando el estilo visual actual."""
+    return ft.AlertDialog(
+        modal=True,
+        bgcolor=COLOR_FONDO_TARJETAS,
+        shape=ft.RoundedRectangleBorder(radius=RADIO_BORDE_TARJETA),
+        title=ft.Row(
+            [
+                ft.Icon(ft.Icons.SHOPPING_CART_OUTLINED, size=22, color=COLOR_AZUL_BRILLANTE),
+                ft.Text(
+                    TEXTO_CARRITO_TITULO,
+                    size=TAMANO_TITULO_SECCION,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLOR_TEXTO_PRINCIPAL,
+                ),
+            ],
+            spacing=8,
+        ),
+        content=crear_contenido_carrito(carrito, al_actualizar, al_error),
+        actions=[
+            ft.TextButton(
+                content=TEXTO_CARRITO_CERRAR,
+                on_click=lambda e: al_cerrar(),
+            ),
+        ],
+        actions_alignment=ft.MainAxisAlignment.END,
+        content_padding=ft.Padding.all(PADDING_TARJETA),
+    )
+
+
+def crear_vista_principal(page: ft.Page, carrito=None):
     page.bgcolor = COLOR_FONDO_PAGINA
     page.theme_mode = ft.ThemeMode.DARK
 
+    # Un carrito nuevo por cada llamada (cada sesión/página de Flet).
+    carrito = carrito if carrito is not None else crear_carrito()
+    texto_contador = ft.Text(
+        str(obtener_contador_carrito(carrito)),
+        size=9,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_TEXTO_PRINCIPAL,
+    )
+    estado = {"dialogo": None}
+
+    def mostrar_error(mensaje):
+        page.show_dialog(
+            ft.SnackBar(
+                content=ft.Text(
+                    mensaje or TEXTO_CARRITO_ERROR,
+                    size=TAMANO_ESPECIFICACIONES,
+                    color=COLOR_TEXTO_PRINCIPAL,
+                ),
+                bgcolor=COLOR_FONDO_SECUNDARIO,
+                duration=3000,
+            )
+        )
+
+    def actualizar_interfaz():
+        texto_contador.value = str(obtener_contador_carrito(carrito))
+        dialogo_actual = estado["dialogo"]
+        if dialogo_actual is not None and dialogo_actual.open:
+            dialogo_actual.content = crear_contenido_carrito(carrito, actualizar_interfaz, mostrar_error)
+        page.update()
+
+    def cerrar_carrito():
+        dialogo_actual = estado["dialogo"]
+        estado["dialogo"] = None
+        if dialogo_actual is not None and dialogo_actual.open:
+            dialogo_actual.open = False
+            dialogo_actual.update()
+
+    def crear_dialogo():
+        dialogo = crear_dialogo_carrito(carrito, actualizar_interfaz, mostrar_error, cerrar_carrito)
+
+        def al_cerrar_dialogo(e):
+            if estado["dialogo"] is dialogo:
+                estado["dialogo"] = None
+
+        dialogo.on_dismiss = al_cerrar_dialogo
+        return dialogo
+
+    def abrir_carrito(e=None):
+        dialogo_actual = estado["dialogo"]
+        if dialogo_actual is not None and dialogo_actual.open:
+            actualizar_interfaz()
+            return
+
+        texto_contador.value = str(obtener_contador_carrito(carrito))
+        dialogo = crear_dialogo()
+        estado["dialogo"] = dialogo
+        page.show_dialog(dialogo)
+        page.update()
+
+    def agregar_producto(producto_id):
+        exito, mensaje, _ = agregar_al_carrito(carrito, producto_id)
+        if not exito:
+            mostrar_error(mensaje or TEXTO_CARRITO_ERROR)
+            return
+        abrir_carrito()
+
+    async def mostrar_catalogo(e, clave_scroll=None):
+        catalogo_completo.visible = True
+        seccion_filtrada.visible = False
+        seccion_filtrada.content = None
+        page.update()
+        if clave_scroll is None:
+            await contenido_principal.content.scroll_to(offset=0, duration=DURACION_SCROLL_SECCION)
+        else:
+            await contenido_principal.content.scroll_to(scroll_key=clave_scroll, duration=DURACION_SCROLL_SECCION)
+
+    async def ver_catalogo(e):
+        await mostrar_catalogo(e, CLAVE_SECCION_TODOS)
+
+    async def aplicar_categoria(categoria):
+        resultado = filtrar_productos(obtener_todos_los_productos(), categoria)
+        if resultado["estado"] == "error":
+            mostrar_error(resultado["mensaje"])
+            return
+
+        catalogo_completo.visible = False
+        seccion_filtrada.content = crear_seccion_filtrada(
+            resultado, agregar_producto, mostrar_catalogo, ver_catalogo
+        )
+        seccion_filtrada.visible = True
+        page.update()
+        await contenido_principal.content.scroll_to(
+            scroll_key=CLAVE_SECCION_FILTRADA,
+            duration=DURACION_SCROLL_SECCION,
+        )
+
+    catalogo_completo = ft.Column(
+        [
+            crear_seccion_productos_destacados(ver_catalogo, agregar_producto),
+            crear_seccion_todos_los_productos(agregar_producto),
+        ],
+        spacing=ESPACIADO_SECCIONES,
+    )
+    seccion_filtrada = ft.Container(key=CLAVE_SECCION_FILTRADA, visible=False)
+    secciones_catalogo = ft.Column([catalogo_completo, seccion_filtrada], spacing=0)
+    contenido_principal = crear_contenido_principal(secciones_catalogo, aplicar_categoria, ver_catalogo)
+
     return ft.Column(
         [
-            crear_encabezado_completo(),
+            crear_encabezado_completo(
+                texto_contador, abrir_carrito, mostrar_catalogo, aplicar_categoria, ver_catalogo
+            ),
             ft.Container(
-                content=crear_contenido_principal(),
+                content=contenido_principal,
                 alignment=ft.Alignment.TOP_CENTER,
                 expand=True,
             ),
@@ -972,7 +1441,9 @@ def crear_vista_principal(page: ft.Page):
 def main(page: ft.Page):
     """Punto de entrada de la vista principal de Tech Store."""
     page.title = "Tech Store"
-    page.add(crear_vista_principal(page))
+    # El carrito se crea al iniciar cada sesión y permanece en memoria.
+    carrito = crear_carrito()
+    page.add(crear_vista_principal(page, carrito))
 
 
 if __name__ == "__main__":
