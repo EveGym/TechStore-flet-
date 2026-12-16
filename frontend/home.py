@@ -4,7 +4,7 @@ Interfaz de tienda web de productos tecnológicos en tema oscuro.
 """
 
 import flet as ft
-from frontend.catalogo import obtener_productos_destacados
+from frontend.catalogo import obtener_productos_destacados, obtener_todos_los_productos
 
 # =============================================================================
 # CONSTANTES DE CONFIGURACIÓN - Personalización manual fácil
@@ -59,6 +59,7 @@ ANCHO_MAXIMO_CONTENIDO = 1280
 MARGEN_LATERAL = 24
 ESPACIADO_SECCIONES = 32
 ESPACIADO_COMPONENTES = 16
+DURACION_SCROLL_SECCION = 400  # milisegundos
 PADDING_TARJETA = 16
 PADDING_TARJETA_CATEGORIA = 14
 PADDING_BANNER_HERO = 40
@@ -93,6 +94,10 @@ HERO_BOTON_PRIMARIO = "Ver productos"
 HERO_BOTON_SECUNDARIO = "Descubrir ofertas"
 SECCION_PRODUCTOS_TITULO = "Productos destacados"
 SECCION_PRODUCTOS_VER_TODOS = "Ver todos los productos >"
+SECCION_TODOS_TITULO = "Todos los productos"
+SECCION_TODOS_VACIO = "No hay productos disponibles por el momento."
+# Clave interna para desplazarse a la sección "Todos los productos"
+CLAVE_SECCION_TODOS = "todos-los-productos"
 PROMO_TITULO_PARTE1 = "Ofertas especiales "
 PROMO_TITULO_PARTE2 = "de la semana"
 PROMO_SUBTITULO = "Descuentos en laptops, componentes, periféricos y más."
@@ -693,15 +698,28 @@ def crear_tarjeta_producto(producto):
     )
 
 
-def crear_seccion_productos_destacados():
+def crear_seccion_productos_destacados(ref_columna_principal=None):
+    """Muestra los productos destacados y enlaza con el catálogo completo."""
     productos_destacados = obtener_productos_destacados()
     tarjetas_productos = [crear_tarjeta_producto(p) for p in productos_destacados]
+
+    def ir_a_todos_los_productos(e):
+        if ref_columna_principal is not None and ref_columna_principal.current is not None:
+            e.page.run_task(
+                ref_columna_principal.current.scroll_to,
+                scroll_key=CLAVE_SECCION_TODOS,
+                duration=DURACION_SCROLL_SECCION,
+            )
 
     header = ft.Row(
         [
             ft.Text(SECCION_PRODUCTOS_TITULO, size=TAMANO_TITULO_SECCION, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
             ft.Container(expand=True),
-            ft.Text(SECCION_PRODUCTOS_VER_TODOS, size=TAMANO_ENLACE_VER_TODOS, weight=ft.FontWeight.W_500, color=COLOR_AZUL_BRILLANTE),
+            ft.GestureDetector(
+                content=ft.Text(SECCION_PRODUCTOS_VER_TODOS, size=TAMANO_ENLACE_VER_TODOS, weight=ft.FontWeight.W_500, color=COLOR_AZUL_BRILLANTE),
+                mouse_cursor=ft.MouseCursor.CLICK,
+                on_tap=ir_a_todos_los_productos,
+            ),
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -719,6 +737,56 @@ def crear_seccion_productos_destacados():
             ft.Container(height=16),
             ft.Container(content=grid_productos, height=440),
         ],
+        spacing=0,
+    )
+
+
+def crear_seccion_todos_los_productos():
+    """Muestra el catálogo completo en una cuadrícula adaptable.
+
+    La cuadrícula forma parte del scroll vertical de la página: no tiene
+    scroll propio ni una altura fija. Las tarjetas se reutilizan desde
+    crear_tarjeta_producto() y el catálogo desde obtener_todos_los_productos().
+    """
+    productos = obtener_todos_los_productos()
+
+    header = ft.Row(
+        [
+            ft.Text(SECCION_TODOS_TITULO, size=TAMANO_TITULO_SECCION, weight=ft.FontWeight.BOLD, color=COLOR_TEXTO_PRINCIPAL),
+        ],
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    if not productos:
+        contenido = ft.Container(
+            content=ft.Text(
+                SECCION_TODOS_VACIO,
+                size=TAMANO_ESPECIFICACIONES,
+                color=COLOR_TEXTO_SECUNDARIO,
+            ),
+            padding=ft.Padding.all(PADDING_TARJETA),
+            alignment=ft.Alignment.CENTER,
+            bgcolor=COLOR_FONDO_SECUNDARIO,
+            border=estilo_borde_tarjeta(),
+            border_radius=RADIO_BORDE_TARJETA,
+        )
+    else:
+        contenido = ft.Row(
+            [crear_tarjeta_producto(p) for p in productos],
+            wrap=True,
+            spacing=ESPACIADO_COMPONENTES,
+            run_spacing=ESPACIADO_COMPONENTES,
+            alignment=ft.MainAxisAlignment.CENTER,
+            run_alignment=ft.MainAxisAlignment.CENTER,
+        )
+
+    return ft.Column(
+        [
+            header,
+            ft.Container(height=ESPACIADO_COMPONENTES),
+            contenido,
+        ],
+        key=CLAVE_SECCION_TODOS,
         spacing=0,
     )
 
@@ -835,6 +903,9 @@ def crear_barra_beneficios():
 
 
 def crear_contenido_principal():
+    # Referencia al scroll principal para el enlace "Ver todos los productos".
+    ref_columna_principal = ft.Ref[ft.Column]()
+
     return ft.Container(
         content=ft.Column(
             [
@@ -847,7 +918,12 @@ def crear_contenido_principal():
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES),
                 ft.Container(
-                    content=crear_seccion_productos_destacados(),
+                    content=crear_seccion_productos_destacados(ref_columna_principal),
+                    padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
+                ),
+                ft.Container(height=ESPACIADO_SECCIONES),
+                ft.Container(
+                    content=crear_seccion_todos_los_productos(),
                     padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES),
@@ -862,6 +938,7 @@ def crear_contenido_principal():
                 ),
                 ft.Container(height=ESPACIADO_SECCIONES * 2),
             ],
+            ref=ref_columna_principal,
             spacing=0,
             scroll=ft.ScrollMode.AUTO,
         ),
